@@ -252,6 +252,7 @@ Operation types:
 - "create": Add a new file with full content
 - "update": Modify an existing file using search/replace. The "search" must be an EXACT substring from the current file. The "replace" is what to substitute it with. You can use multiple update ops for the same file.
 - "delete": Remove a file
+- Include every operation key shown in the JSON shape. Set unused "content", "search", or "replace" values to null.
 
 CRITICAL RULES for "update" operations:
 - The "search" string must be a VERBATIM copy of the existing code (including whitespace/indentation)
@@ -298,29 +299,33 @@ Rules:
   * For LARGE MARKETING WEBSITES: Plan /App.js, /styles.css, and landing page section components in /components/ (e.g., /components/Header.js, /components/Hero.js, /components/Features.js, /components/Pricing.js, /components/Footer.js).
 - Define "exports" indicating what this file will export (e.g., "default Header", "default Button"). Every JS/JSX component file must have EXACTLY ONE default export.
 - Define "imports" listing relative file imports this component relies on from the plan (e.g., ["./components/Header.js", "./styles.css"]).
+- Include every key shown in the JSON shape. Use an empty string for "exports" and an empty array for "imports" when there are none.
 - Each description should be one sentence explaining what that file does
 - Do NOT write any code — only plan the file list`;
 
 export function buildFileCodeSystem(allFiles, alreadyGeneratedFiles) {
-    const fileList = allFiles
-        .map((f) => {
-            const impStr = f.imports && f.imports.length > 0 ? ` (Imports: ${f.imports.join(", ")})` : "";
-            const expStr = f.exports ? ` (Exports: ${f.exports})` : "";
-            return `  ${f.path}: ${f.description}${impStr}${expStr}`;
-        })
-        .join("\n");
+  const fileList = allFiles
+    .map((f) => {
+      const impStr =
+        f.imports && f.imports.length > 0
+          ? ` (Imports: ${f.imports.join(", ")})`
+          : "";
+      const expStr = f.exports ? ` (Exports: ${f.exports})` : "";
+      return `  ${f.path}: ${f.description}${impStr}${expStr}`;
+    })
+    .join("\n");
 
-    let contextStr = "";
-    if (alreadyGeneratedFiles && Object.keys(alreadyGeneratedFiles).length > 0) {
-        contextStr =
-            "\n\nCRITICAL CONTEXT — Already Generated Files:\n" +
-            "The following files have already been generated. You MUST align your exports, imports, CSS selectors, or props signatures EXACTLY with these files:\n";
-        for (const [path, code] of Object.entries(alreadyGeneratedFiles)) {
-            contextStr += `\nFile: ${path}\n\`\`\`javascript\n${code}\n\`\`\`\n`;
-        }
+  let contextStr = "";
+  if (alreadyGeneratedFiles && Object.keys(alreadyGeneratedFiles).length > 0) {
+    contextStr =
+      "\n\nCRITICAL CONTEXT — Already Generated Files:\n" +
+      "The following files have already been generated. You MUST align your exports, imports, CSS selectors, or props signatures EXACTLY with these files:\n";
+    for (const [path, code] of Object.entries(alreadyGeneratedFiles)) {
+      contextStr += `\nFile: ${path}\n\`\`\`javascript\n${code}\n\`\`\`\n`;
     }
+  }
 
-    return `${BASE_SYSTEM}
+  return `${BASE_SYSTEM}
 
 You are writing a SINGLE file for a React project.
 The full project file structure is:
@@ -335,6 +340,7 @@ CRITICAL: Return ONLY the JSON object. Do NOT wrap it in markdown code fences. D
 Rules:
 - Do NOT include any other files
 - The code must be complete, visually stunning, and production-ready
+- Before returning, check that every JSX element and fragment is properly closed and that the full file is syntactically valid; do not omit a closing tag such as </section>.
 - Import other project files using their exact paths (e.g. import Header from './components/Header')
 - The /styles.css file MUST include: Google Font @import, @keyframes float/fadeInUp/fadeIn, and .animate-* utility classes
 - Apply the full design system defined in the base instructions — premium typography, generous spacing, proper hover effects, and animations`;
